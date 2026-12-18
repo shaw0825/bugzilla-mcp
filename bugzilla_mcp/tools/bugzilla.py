@@ -10,7 +10,7 @@ from fastmcp.utilities.types import Image
 from mcp.types import TextContent, ToolAnnotations
 from fastmcp.exceptions import ToolError, PromptError
 import bugzilla_mcp.utils as utils
-from bugzilla_mcp.utils.bugzilla import classify_bug
+from bugzilla_mcp.utils.bugzilla import classify_bug, system_ssl_context
 
 
 def _client() -> utils.Bugzilla:
@@ -146,7 +146,7 @@ async def learn_quicksearch_syntax() -> str:
 
     bz = _client()
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(verify=system_ssl_context()) as client:
         r = await client.get(f"{bz.base_url}/page.cgi?id=quicksearch.html")
 
         if r.status_code != 200:

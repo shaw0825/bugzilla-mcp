@@ -1,0 +1,59 @@
+{
+  "_comment": "WorkBuddy MCP 配置示例。把 mcpServers.bugzilla 这一段合并进 ~/.workbuddy/mcp.json 的 mcpServers 对象中。BUGZILLA_URL / BUGZILLA_API_KEY 请换成你自己的值。",
+
+  "mcpServers": {
+    "bugzilla": {
+      "type": "stdio",
+
+      "_comment_command": "方案 A（推荐，本地源码）：用 uv run --directory 从任意工作目录启动已克隆的仓库；需 Python>=3.12。桌面端若找不到 uv，把 command 换成 which uv 的完整路径。",
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/absolute/path/to/bugzilla-mcp",
+        "bugzilla-mcp"
+      ],
+      "env": {
+        "BUGZILLA_URL": "https://bugzilla.example.com",
+        "BUGZILLA_API_KEY": "your-api-key-here",
+        "BUGZILLA_READ_ONLY": "true"
+      },
+      "timeout": 120000
+    }
+  },
+
+  "_alternative_B_uvx": {
+    "_comment": "方案 B（最省事，不依赖本地源码）：从 PyPI 直接拉取运行。若桌面端 PATH 找不到 uvx，用 which uvx 的完整路径作为 command。",
+    "type": "stdio",
+    "command": "uvx",
+    "args": ["bugzilla-mcp"],
+    "env": {
+      "BUGZILLA_URL": "https://bugzilla.example.com",
+      "BUGZILLA_API_KEY": "your-api-key-here"
+    },
+    "timeout": 120000
+  },
+
+  "_alternative_B2_uvx_fullpath": {
+    "_comment": "方案 B 的完整路径版，command 用 which uvx 得到的绝对路径，args 需加 --from 指定包名（uvx 用完整路径调用时无法从可执行文件名推断包名）。",
+    "type": "stdio",
+    "command": "/absolute/path/to/uvx",
+    "args": ["--from", "bugzilla-mcp", "bugzilla-mcp"],
+    "env": {
+      "BUGZILLA_URL": "https://bugzilla.example.com",
+      "BUGZILLA_API_KEY": "your-api-key-here"
+    },
+    "timeout": 120000
+  },
+
+  "_alternative_C_http": {
+    "_comment": "方案 C（HTTP 模式，多用户/不在本机存凭证）：先在终端运行 `uv run --directory /absolute/path/to/bugzilla-mcp bugzilla-mcp --transport http --host 127.0.0.1 --port 8000`，然后让 WorkBuddy 以 http 客户端连接。HTTP 模式下凭证由每个请求的 header 提供。",
+    "type": "http",
+    "url": "http://127.0.0.1:8000/mcp",
+    "headers": {
+      "api_key": "your-api-key-here",
+      "bugzilla_url": "https://bugzilla.example.com"
+    },
+    "timeout": 120000
+  }
+}

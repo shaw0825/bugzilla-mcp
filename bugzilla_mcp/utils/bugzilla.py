@@ -19,6 +19,24 @@ _header_auth_support: dict[str, bool] = {}
 # httpx defaults to 5 s, too short for large attachments or slow instances
 DEFAULT_TIMEOUT = 30.0
 
+
+def system_ssl_context():
+    """httpx verify value that trusts the OS certificate store.
+
+    certifi's bundled CA list does not include private/enterprise CAs (e.g. an
+    internal Bugzilla behind a corporate CA). The `truststore` package exposes
+    the OS trust store to Python without disabling verification, so private CAs
+    work while TLS stays fully validated. Falls back to httpx's default (True)
+    on platforms where truststore is unavailable.
+    """
+    try:
+        import ssl
+        import truststore
+
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except Exception:
+        return True
+
 # Where attachments go when the caller gives no dest_dir. Not the package folder:
 # installed from PyPI (uvx, pipx) that is inside a tool cache nobody looks in.
 DEFAULT_ATTACHMENT_DIR = os.path.join("~", ".cache", "bugzilla-mcp", "attachments")
@@ -56,7 +74,9 @@ class Bugzilla:
         self.base_url: str = url
         self.api_key: str = api_key
         timeout = float(os.environ.get("BUGZILLA_TIMEOUT") or DEFAULT_TIMEOUT)
-        self.client: httpx.AsyncClient = httpx.AsyncClient(timeout=timeout)
+        self.client: httpx.AsyncClient = httpx.AsyncClient(
+            timeout=timeout, verify=system_ssl_context()
+        )
 
     async def supports_header_auth(self) -> bool:
         """Check once per Bugzilla URL whether it reads the API key header.
